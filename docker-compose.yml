@@ -1,0 +1,94 @@
+# ============================================================
+# OpsDesk — production-style local stack
+# ------------------------------------------------------------
+# Brings up: PostgreSQL, the Spring Boot API, and the Vite-built
+# static frontend served by an Nginx reverse proxy that also
+# forwards /api requests to the backend.
+#
+# Usage (PowerShell):
+#   cp .env.example .env
+#   docker compose up --build
+#
+# Then open http://localhost:5173 in your browser.
+# ============================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: opsdesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-opsdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-opsdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opsdesk_dev_password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-opsdesk} -d ${POSTGRES_DB:-opsdesk}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - opsdesk-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: opsdesk-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-opsdesk}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-opsdesk}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-opsdesk_dev_password}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+      APP_SESSION_TIMEOUT_MIN: ${APP_SESSION_TIMEOUT_MIN:-60}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@opsdesk.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin!Pass1234}
+      SEED_TECH_EMAIL: ${SEED_TECH_EMAIL:-tech@opsdesk.local}
+      SEED_TECH_PASSWORD: ${SEED_TECH_PASSWORD:-Tech!Pass1234}
+      SEED_REQUESTER_EMAIL: ${SEED_REQUESTER_EMAIL:-user@opsdesk.local}
+      SEED_REQUESTER_PASSWORD: ${SEED_REQUESTER_PASSWORD:-User!Pass1234}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - opsdesk-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: opsdesk-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ | grep -q '<title>'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - opsdesk-net
+
+networks:
+  opsdesk-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    name: opsdesk-postgres-data

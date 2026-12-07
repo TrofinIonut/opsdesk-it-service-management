@@ -1,0 +1,64 @@
+# Disposable browser acceptance stack. Run only with a unique -p project name
+# through scripts/run-acceptance-tests.ps1. This file never references the dev volume.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opsdesk_acceptance
+      POSTGRES_USER: opsdesk_acceptance
+      POSTGRES_PASSWORD: ${OPSDESK_ACCEPTANCE_DB_PASSWORD:?acceptance runner must set a random password}
+    volumes:
+      - acceptance-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsdesk_acceptance -d opsdesk_acceptance"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/opsdesk_acceptance
+      SPRING_DATASOURCE_USERNAME: opsdesk_acceptance
+      SPRING_DATASOURCE_PASSWORD: ${OPSDESK_ACCEPTANCE_DB_PASSWORD:?acceptance runner must set a random password}
+      APP_ALLOWED_ORIGINS: http://127.0.0.1:${OPSDESK_ACCEPTANCE_FRONTEND_PORT:?acceptance runner must reserve a local port}
+      APP_COOKIE_SECURE: "false"
+      APP_SESSION_TIMEOUT_MIN: "30"
+      SEED_ADMIN_EMAIL: acceptance.admin@opsdesk.test
+      SEED_ADMIN_PASSWORD: ${OPSDESK_ACCEPTANCE_ADMIN_PASSWORD:?acceptance runner must set a random password}
+      SEED_TECH_EMAIL: acceptance.tech@opsdesk.test
+      SEED_TECH_PASSWORD: ${OPSDESK_ACCEPTANCE_TECH_PASSWORD:?acceptance runner must set a random password}
+      SEED_REQUESTER_EMAIL: acceptance.requester@opsdesk.test
+      SEED_REQUESTER_PASSWORD: ${OPSDESK_ACCEPTANCE_REQUESTER_PASSWORD:?acceptance runner must set a random password}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${OPSDESK_ACCEPTANCE_FRONTEND_PORT:?acceptance runner must reserve a local port}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ | grep -q '<title>'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  acceptance-data:
+    name: ${COMPOSE_PROJECT_NAME:?run with a unique acceptance project}-postgres

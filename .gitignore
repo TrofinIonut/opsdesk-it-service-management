@@ -1,0 +1,81 @@
+# ====== Java / Maven ======
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.vscode/
+
+# ====== Node / Vite ======
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+coverage/
+*.tsbuildinfo
+
+# ====== Logs ======
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ====== Environment ======
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ====== OS junk ======
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ====== IDE / editors ======
+*.swp
+*.swo
+*~
+
+# ====== Spring Boot dev ======
+spring-boot-devtools.properties
+
+# ====== Playwright ======
+test-results/
+playwright-report/
+playwright/.cache/
+*.trace.zip
+playwright*.log
+.opsdesk-test-results/
+
+# ====== Docker / local data ======
+data/
+postgres-data/
+volumes/
+
+# ====== Misc ======
+*.bak
+*.tmp
+*.orig
+
+# ====== Additional secrets ======
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Keep Maven Wrapper bootstrap JAR
+!backend/.mvn/wrapper/maven-wrapper.jar

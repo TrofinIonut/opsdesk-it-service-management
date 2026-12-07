@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: ${APP_SESSION_TIMEOUT_MIN:30}m
+      cookie:
+        secure: true
+
+app:
+  allowed-origins: ${APP_ALLOWED_ORIGINS}
+  cookie-secure: true
+  session-timeout-min: ${APP_SESSION_TIMEOUT_MIN:30}
+
+opsdesk:
+  bootstrap-admin:
+    enabled: ${OPSDESK_BOOTSTRAP_ADMIN:false}
+    email: ${OPSDESK_BOOTSTRAP_ADMIN_EMAIL:}
+    full-name: ${OPSDESK_BOOTSTRAP_ADMIN_NAME:}
+    password: ${OPSDESK_BOOTSTRAP_ADMIN_PASSWORD:}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.opsdesk: INFO
+    org.springframework.security: WARN
