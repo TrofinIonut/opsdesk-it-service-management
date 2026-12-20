@@ -12,6 +12,8 @@ This command runs the Maven Wrapper unit, MVC, and repository integration tests;
 
 The runner is parsed and executed with Windows PowerShell 5.1 in the supported Windows path and also works under PowerShell 7. It uses the Maven Wrapper directly when Java 21 is installed. If Java is not on `PATH`, it invokes the same `backend/mvnw` wrapper inside the Maven 3.9.9/Java 21 Docker image. Docker Desktop, Node.js, npm, and Chromium are required. On Linux, run the script with PowerShell 7 (`pwsh`). The GitHub Actions workflow runs the same command with cached Java and Node installations.
 
+CI parses the runner with PowerShell before starting it and fails on parser errors. The full local run performs the same Compose safety validation before any build, start, or cleanup command. A missing Docker daemon prevents the live Compose and browser stages from running; it is reported as a failed prerequisite rather than a passing acceptance run.
+
 ## Individual checks
 
 From the project root:

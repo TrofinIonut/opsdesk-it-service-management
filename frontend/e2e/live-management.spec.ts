@@ -271,7 +271,11 @@ async function capturePortfolioScreenshots(page: import('@playwright/test').Page
   };
 
   // 1. Login page
+  // adminPage is already authenticated; the app redirects authenticated users away from /login.
+  // Clear this test context's session before capturing the public login screen and signing in again.
+  await page.context().clearCookies();
   await page.goto('/login');
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor({ state: 'visible' });
   await page.waitForLoadState('networkidle');
   const loginBuf = await page.screenshot({ fullPage: true });
   await import('@playwright/test').then(t => t.test.info().attach('Login page', { body: loginBuf, contentType: 'image/png' }));

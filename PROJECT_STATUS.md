@@ -46,6 +46,10 @@
 
 The final machine-readable and HTML reports are in [the passing run folder](.opsdesk-test-results/run-20261205-213150-aa3ba2c7/summary.md); the detailed instructions are in [docs/TESTING.md](docs/TESTING.md).
 
+## Acceptance runner repair (2026-12-20)
+
+The runner file on `fix/opsdesk-acceptance-runner` ended inside `Invoke-Checked`, so none of its stage orchestration or guarded Compose cleanup could execute. Restored the complete implementation from the repository's `scripts/backup_acceptance.ps1` and moved `npm ci` ahead of frontend test commands. CI now parses the runner before invoking it. PowerShell 7.7 and Windows PowerShell 5.1 parser checks passed. In this checkout, Maven `clean verify` passed (61 unit/MVC tests and 21 repository integration tests), and frontend dependency installation, 30 Vitest tests, lint, and production build passed. The Docker CLI is present but Docker Desktop's Linux engine is unavailable, so Compose rendering, isolated service startup, Playwright acceptance, and cleanup could not be verified in this run. The older passing run above is a separate historical run and does not validate this repair's live stack.
+
 ## Changed Areas
 
 - **Backend:** source placement; security/session/CSRF; user and asset authorization; dashboard scoping; ticket sequence and dev seed coordination; search, lazy loading, assignment, history, asset tag validation, and regression tests.

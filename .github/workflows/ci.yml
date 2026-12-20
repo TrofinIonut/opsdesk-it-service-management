@@ -28,6 +28,21 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Validate acceptance runner PowerShell syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'scripts/run-acceptance-tests.ps1'),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error ("{0}: {1}" -f $_.Extent, $_.Message) }
+            exit 1
+          }
+
       - name: Run complete isolated test system
         shell: pwsh
         run: ./scripts/run-acceptance-tests.ps1
